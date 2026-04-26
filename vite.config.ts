@@ -10,10 +10,10 @@ export default defineConfig({
   vite: {
     preview: {
       host: "0.0.0.0",
-      allowedHosts: ["popkidhost.onrender.com", ".onrender.com"],
+      allowedHosts: true,
     },
     server: {
-      allowedHosts: ["popkidhost.onrender.com", ".onrender.com"],
+      allowedHosts: true,
     },
   },
 });
