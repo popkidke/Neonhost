@@ -16,6 +16,12 @@ const Ctx = createContext<AuthCtx>({
   signOut: async () => {},
 });
 
+const canForwardAuthTo = (url: URL) =>
+  url.hostname === "popkidhost.onrender.com" ||
+  url.hostname.endsWith(".lovable.app") ||
+  url.hostname === "localhost" ||
+  url.hostname === "127.0.0.1";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,10 +31,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setLoading(false);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    const loadSession = async () => {
+      const hash = typeof window !== "undefined" ? new URLSearchParams(window.location.hash.slice(1)) : null;
+      const accessToken = hash?.get("access_token");
+      const refreshToken = hash?.get("refresh_token");
+
+      if (accessToken && refreshToken) {
+        const returnTo = new URLSearchParams(window.location.search).get("return_to");
+        if (returnTo) {
+          try {
+            const target = new URL(returnTo);
+            if (target.origin !== window.location.origin && canForwardAuthTo(target)) {
+              window.location.replace(`${target.origin}${target.pathname}${target.search}${window.location.hash}`);
+              return;
+            }
+          } catch {
+            // Ignore malformed return targets and continue signing in on this origin.
+          }
+        }
+
+        const { data } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        setSession(data.session);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } else {
+        const { data } = await supabase.auth.getSession();
+        setSession(data.session);
+      }
       setLoading(false);
-    });
+    };
+    loadSession();
     return () => sub.subscription.unsubscribe();
   }, []);
 
