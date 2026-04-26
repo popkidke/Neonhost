@@ -39,10 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (accessToken && refreshToken) {
         const returnTo = new URLSearchParams(window.location.search).get("return_to");
         if (returnTo) {
-          const target = new URL(returnTo);
-          if (target.origin !== window.location.origin && canForwardAuthTo(target)) {
-            window.location.replace(`${target.origin}${target.pathname}${target.search}${window.location.hash}`);
-            return;
+          try {
+            const target = new URL(returnTo);
+            if (target.origin !== window.location.origin && canForwardAuthTo(target)) {
+              window.location.replace(`${target.origin}${target.pathname}${target.search}${window.location.hash}`);
+              return;
+            }
+          } catch {
+            // Ignore malformed return targets and continue signing in on this origin.
           }
         }
 
