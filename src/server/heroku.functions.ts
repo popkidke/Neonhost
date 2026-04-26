@@ -49,13 +49,14 @@ export const getProfile = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data } = await supabase
       .from("profiles")
-      .select("display_name, email, heroku_api_key")
+      .select("display_name, email")
       .eq("id", userId)
       .single();
     return {
       display_name: data?.display_name ?? null,
       email: data?.email ?? null,
-      hasHerokuKey: Boolean(data?.heroku_api_key),
+      // Hosting key is managed by the platform — always available to users.
+      hasHerokuKey: true,
     };
   });
 
