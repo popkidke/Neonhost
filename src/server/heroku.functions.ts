@@ -81,8 +81,19 @@ export const createDeployment = createServerFn({ method: "POST" })
         .max(30)
         .regex(/^[a-z][a-z0-9-]+$/, "Lowercase letters, numbers, and dashes only"),
       sessionId: z.string().min(5).max(5000),
-      ownerNumber: z.string().optional(),
-      prefix: z.string().max(5).optional(),
+      envVars: z
+        .array(
+          z.object({
+            key: z
+              .string()
+              .min(1)
+              .max(64)
+              .regex(/^[A-Z][A-Z0-9_]*$/, "Use UPPER_SNAKE_CASE"),
+            value: z.string().max(10000),
+          }),
+        )
+        .max(50)
+        .optional(),
     }).parse,
   )
   .handler(async ({ data, context }) => {
@@ -100,15 +111,13 @@ export const createDeployment = createServerFn({ method: "POST" })
       return { ok: false as const, error: appPayload.message ?? "Failed to create app" };
     }
 
-    // 2. Set config vars
-    const configVars: Record<string, string> = {
-      SESSION_ID: data.sessionId,
-      AUTO_READ_STATUS: "true",
-      ALWAYS_ONLINE: "true",
-      MODE: "public",
-    };
-    if (data.ownerNumber) configVars.OWNER_NUMBER = data.ownerNumber;
-    if (data.prefix) configVars.PREFIX = data.prefix;
+    // 2. Build full config var map: SESSION_ID always, plus user-supplied vars.
+    //    Reserved keys (SESSION_ID) cannot be overridden by the env-var editor.
+    const configVars: Record<string, string> = { SESSION_ID: data.sessionId };
+    for (const { key, value } of data.envVars ?? []) {
+      if (key === "SESSION_ID") continue;
+      configVars[key] = value;
+    }
 
     await fetch(`${HEROKU_API}/apps/${data.appName}/config-vars`, {
       method: "PATCH",
