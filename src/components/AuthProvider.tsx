@@ -32,6 +32,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Install a fetch interceptor that attaches the Supabase access token to
+  // server-function requests (TanStack Start RPC endpoints under /_serverFn/).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const w = window as unknown as { __nh_fetch_patched?: boolean; fetch: typeof fetch };
+    if (w.__nh_fetch_patched) return;
+    w.__nh_fetch_patched = true;
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      try {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.toString()
+              : input.url;
+        const isServerFn =
+          url.includes("/_serverFn/") || url.includes("_serverFn");
+        if (isServerFn) {
+          const { data } = await supabase.auth.getSession();
+          const token = data.session?.access_token;
+          if (token) {
+            const headers = new Headers(init?.headers || {});
+            if (!headers.has("authorization")) {
+              headers.set("authorization", `Bearer ${token}`);
+            }
+            return originalFetch(input as RequestInfo, { ...init, headers });
+          }
+        }
+      } catch {
+        // fall through
+      }
+      return originalFetch(input as RequestInfo, init);
+    };
+  }, []);
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
