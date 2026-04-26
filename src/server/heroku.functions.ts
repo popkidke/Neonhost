@@ -11,16 +11,17 @@ const HEADERS = (token: string) => ({
 
 const REPO_TARBALL = "https://github.com/popkidmain/NEON-MD/tarball/main";
 
-async function getKey(supabase: any, userId: string): Promise<string> {
-  const { data } = await supabase
-    .from("profiles")
-    .select("heroku_api_key")
-    .eq("id", userId)
-    .single();
-  if (!data?.heroku_api_key) {
-    throw new Error("No Heroku API key set. Add it in Settings.");
+function getPlatformKey(): string {
+  const key = process.env.HEROKU_PLATFORM_API_KEY;
+  if (!key) {
+    throw new Error("Hosting platform is not configured. Please contact support.");
   }
-  return data.heroku_api_key as string;
+  return key;
+}
+
+// Kept for signature compatibility; ignores per-user key and uses platform key.
+async function getKey(_supabase: unknown, _userId: string): Promise<string> {
+  return getPlatformKey();
 }
 
 export const saveHerokuKey = createServerFn({ method: "POST" })
@@ -48,13 +49,14 @@ export const getProfile = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data } = await supabase
       .from("profiles")
-      .select("display_name, email, heroku_api_key")
+      .select("display_name, email")
       .eq("id", userId)
       .single();
     return {
       display_name: data?.display_name ?? null,
       email: data?.email ?? null,
-      hasHerokuKey: Boolean(data?.heroku_api_key),
+      // Hosting key is managed by the platform — always available to users.
+      hasHerokuKey: true,
     };
   });
 
