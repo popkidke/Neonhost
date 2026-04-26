@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,23 @@ import { createDeployment, getProfile } from "@/server/heroku.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, Rocket, Loader2, ExternalLink, Sparkles } from "lucide-react";
+import { EnvVarsEditor, type EnvVar } from "@/components/EnvVarsEditor";
+import { NEON_MD_PRESETS, RESERVED_KEYS } from "@/lib/envPresets";
 
 export const Route = createFileRoute("/deploy")({
   component: DeployPage,
   head: () => ({ meta: [{ title: "Deploy a bot · NeonHost" }] }),
 });
+
+const KEY_RE = /^[A-Z][A-Z0-9_]*$/;
+
+const buildInitialVars = (): EnvVar[] =>
+  NEON_MD_PRESETS.filter((p) => p.core).map((p) => ({
+    id: crypto.randomUUID(),
+    key: p.key,
+    value: p.defaultValue,
+    secret: p.secret,
+  }));
 
 function DeployPage() {
   const { user, loading: authLoading } = useAuth();
@@ -22,8 +34,7 @@ function DeployPage() {
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [appName, setAppName] = useState("");
   const [sessionId, setSessionId] = useState("");
-  const [ownerNumber, setOwnerNumber] = useState("");
-  const [prefix, setPrefix] = useState(".");
+  const [envVars, setEnvVars] = useState<EnvVar[]>(buildInitialVars);
   const [deploying, setDeploying] = useState(false);
 
   const profile = useServerFn(getProfile);
@@ -37,21 +48,48 @@ function DeployPage() {
     if (user) profile({}).then((p) => setHasKey(p.hasHerokuKey));
   }, [user, authLoading, navigate, profile]);
 
+  const validation = useMemo(() => {
+    const errors: string[] = [];
+    const seen = new Set<string>();
+    for (const v of envVars) {
+      const k = v.key.trim();
+      if (!k) {
+        errors.push("Empty variable name");
+        continue;
+      }
+      if (!KEY_RE.test(k)) errors.push(`"${k}" — must be UPPER_SNAKE_CASE`);
+      if (RESERVED_KEYS.has(k)) errors.push(`"${k}" is reserved`);
+      if (seen.has(k)) errors.push(`Duplicate key: ${k}`);
+      seen.add(k);
+    }
+    return { ok: errors.length === 0, errors };
+  }, [envVars]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validation.ok) {
+      toast.error(validation.errors[0]);
+      return;
+    }
     setDeploying(true);
     try {
+      const cleaned = envVars
+        .filter((v) => v.key.trim() && !RESERVED_KEYS.has(v.key.trim()))
+        .map((v) => ({ key: v.key.trim(), value: v.value }));
+
       const r = await deployFn({
         data: {
           appName: appName.trim().toLowerCase(),
           sessionId: sessionId.trim(),
-          ownerNumber: ownerNumber.trim() || undefined,
-          prefix: prefix.trim() || undefined,
+          envVars: cleaned,
         },
       });
       if (r.ok) {
         toast.success("🚀 Build started! Watch the logs to track progress.");
-        navigate({ to: "/app/$appName", params: { appName: appName.trim().toLowerCase() } });
+        navigate({
+          to: "/app/$appName",
+          params: { appName: appName.trim().toLowerCase() },
+        });
       } else {
         toast.error(r.error);
       }
@@ -82,7 +120,7 @@ function DeployPage() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <div className="container mx-auto max-w-2xl px-4 py-10">
+      <div className="container mx-auto max-w-3xl px-4 py-10">
         <Button variant="ghost" size="sm" asChild className="mb-4">
           <Link to="/dashboard">
             <ArrowLeft className="h-4 w-4" />
@@ -122,7 +160,7 @@ function DeployPage() {
 
         <form
           onSubmit={submit}
-          className="space-y-5 rounded-2xl border border-border bg-gradient-card p-6 shadow-card"
+          className="space-y-6 rounded-2xl border border-border bg-gradient-card p-6 shadow-card"
         >
           <div className="space-y-2">
             <Label htmlFor="app">App name</Label>
@@ -138,7 +176,10 @@ function DeployPage() {
               className="font-mono"
             />
             <p className="text-xs text-muted-foreground">
-              Your app will live at <span className="font-mono">{appName || "name"}.herokuapp.com</span>
+              Your app will live at{" "}
+              <span className="font-mono">
+                {appName || "name"}.herokuapp.com
+              </span>
             </p>
           </div>
 
@@ -153,36 +194,33 @@ function DeployPage() {
               required
               className="font-mono text-xs"
             />
+            <p className="text-xs text-muted-foreground">
+              This is set automatically as the <span className="font-mono">SESSION_ID</span>{" "}
+              config var.
+            </p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="owner">OWNER_NUMBER (optional)</Label>
-              <Input
-                id="owner"
-                value={ownerNumber}
-                onChange={(e) => setOwnerNumber(e.target.value)}
-                placeholder="2348012345678"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pre">PREFIX</Label>
-              <Input
-                id="pre"
-                value={prefix}
-                onChange={(e) => setPrefix(e.target.value)}
-                placeholder="."
-                maxLength={3}
-              />
-            </div>
+          <div className="border-t border-border pt-6">
+            <EnvVarsEditor vars={envVars} onChange={setEnvVars} />
           </div>
+
+          {!validation.ok && (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              <p className="font-medium">Fix these before deploying:</p>
+              <ul className="mt-1 list-disc list-inside space-y-0.5">
+                {validation.errors.slice(0, 3).map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <Button
             type="submit"
             variant="hero"
             size="lg"
             className="w-full"
-            disabled={deploying || hasKey === null}
+            disabled={deploying || hasKey === null || !validation.ok}
           >
             {deploying ? (
               <>
