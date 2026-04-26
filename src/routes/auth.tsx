@@ -133,6 +133,7 @@ function GoogleButton() {
 }
 
 function SignInForm() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -143,7 +144,10 @@ function SignInForm() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) toast.error(error.message);
-    else toast.success("Welcome back!");
+    else {
+      toast.success("Welcome back!");
+      navigate({ to: "/dashboard" });
+    }
   };
 
   return (
@@ -178,6 +182,7 @@ function SignInForm() {
 }
 
 function SignUpForm() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -185,14 +190,25 @@ function SignUpForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: window.location.origin + "/dashboard" },
+      options: { emailRedirectTo: getDashboardUrl() },
     });
+    if (!error && !data.session) {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) {
+        setLoading(false);
+        toast.error(signInError.message);
+        return;
+      }
+    }
     setLoading(false);
     if (error) toast.error(error.message);
-    else toast.success("Account created! Signing you in...");
+    else {
+      toast.success("Account created! Opening dashboard...");
+      navigate({ to: "/dashboard" });
+    }
   };
 
   return (
