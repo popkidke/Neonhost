@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "build:render": "RENDER_DEPLOY=true vite build",
     "preview": "vite preview",
-    "start": "node .output/server/index.mjs",
+    "start": "node render-server.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
