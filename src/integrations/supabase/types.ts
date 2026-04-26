@@ -14,7 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      deployments: {
+        Row: {
+          app_name: string
+          created_at: string
+          heroku_app_id: string | null
+          id: string
+          last_log: string | null
+          session_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          web_url: string | null
+        }
+        Insert: {
+          app_name: string
+          created_at?: string
+          heroku_app_id?: string | null
+          id?: string
+          last_log?: string | null
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          web_url?: string | null
+        }
+        Update: {
+          app_name?: string
+          created_at?: string
+          heroku_app_id?: string | null
+          id?: string
+          last_log?: string | null
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          web_url?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          heroku_api_key: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          heroku_api_key?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          heroku_api_key?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
