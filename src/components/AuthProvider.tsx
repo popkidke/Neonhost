@@ -16,6 +16,12 @@ const Ctx = createContext<AuthCtx>({
   signOut: async () => {},
 });
 
+const canForwardAuthTo = (url: URL) =>
+  url.hostname === "popkidhost.onrender.com" ||
+  url.hostname.endsWith(".lovable.app") ||
+  url.hostname === "localhost" ||
+  url.hostname === "127.0.0.1";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,6 +37,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const refreshToken = hash?.get("refresh_token");
 
       if (accessToken && refreshToken) {
+        const returnTo = new URLSearchParams(window.location.search).get("return_to");
+        if (returnTo) {
+          const target = new URL(returnTo);
+          if (target.origin !== window.location.origin && canForwardAuthTo(target)) {
+            window.location.replace(`${target.origin}${target.pathname}${target.search}${window.location.hash}`);
+            return;
+          }
+        }
+
         const { data } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,
