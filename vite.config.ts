@@ -6,7 +6,10 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const isRenderBuild = process.env.RENDER === "true" || process.env.RENDER_DEPLOY === "true";
+
 export default defineConfig({
+  cloudflare: isRenderBuild ? false : undefined,
   vite: {
     preview: {
       host: "0.0.0.0",
