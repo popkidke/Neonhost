@@ -6,10 +6,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import { Rocket, Loader2 } from "lucide-react";
+
+const LOVABLE_PROJECT_ID = "221fe2e8-2385-4891-83b1-a38de93b38cd";
+const AUTH_BRIDGE_ORIGIN = "https://neon-ship-host.lovable.app";
+
+function getDashboardUrl() {
+  return `${window.location.origin}/dashboard`;
+}
+
+function getGoogleRedirectUri() {
+  const dashboardUrl = getDashboardUrl();
+  if (window.location.hostname.endsWith(".lovable.app")) {
+    return dashboardUrl;
+  }
+  return `${AUTH_BRIDGE_ORIGIN}/auth?return_to=${encodeURIComponent(dashboardUrl)}`;
+}
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
@@ -84,13 +98,13 @@ function GoogleButton() {
   const [loading, setLoading] = useState(false);
   const handleGoogle = async () => {
     setLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
+    const params = new URLSearchParams({
+      provider: "google",
+      project_id: LOVABLE_PROJECT_ID,
+      redirect_uri: getGoogleRedirectUri(),
+      state: crypto.randomUUID(),
     });
-    if (result.error) {
-      toast.error(result.error.message || "Google sign-in failed");
-      setLoading(false);
-    }
+    window.location.assign(`https://oauth.lovable.app/initiate?${params.toString()}`);
   };
   return (
     <Button
