@@ -25,10 +25,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setLoading(false);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    const loadSession = async () => {
+      const hash = typeof window !== "undefined" ? new URLSearchParams(window.location.hash.slice(1)) : null;
+      const accessToken = hash?.get("access_token");
+      const refreshToken = hash?.get("refresh_token");
+
+      if (accessToken && refreshToken) {
+        const { data } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        setSession(data.session);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } else {
+        const { data } = await supabase.auth.getSession();
+        setSession(data.session);
+      }
       setLoading(false);
-    });
+    };
+    loadSession();
     return () => sub.subscription.unsubscribe();
   }, []);
 
