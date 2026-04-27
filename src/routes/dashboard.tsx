@@ -117,6 +117,19 @@ function Dashboard() {
           </div>
         )}
 
+        {loadError && (
+          <div className="mt-6 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
+            <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium">Couldn't load your deployments</p>
+              <p className="text-sm text-muted-foreground">{loadError}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={refresh}>
+              Retry
+            </Button>
+          </div>
+        )}
+
         <div className="mt-8 grid gap-4">
           {deployments.length === 0 ? (
             <EmptyState />
