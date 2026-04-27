@@ -35,17 +35,25 @@ function Dashboard() {
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const list = useServerFn(listDeployments);
   const profile = useServerFn(getProfile);
 
   const refresh = useCallback(async () => {
+    setLoadError(null);
+    setLoading(true);
     try {
       const [{ deployments: d }, p] = await Promise.all([list({}), profile({})]);
       setDeployments(d as Deployment[]);
       setHasKey(p.hasHerokuKey);
     } catch (e) {
       console.error(e);
+      setLoadError(
+        e instanceof Error ? e.message : "Could not load your deployments. Please try again.",
+      );
+      setDeployments([]);
+      setHasKey(true);
     } finally {
       setLoading(false);
     }
