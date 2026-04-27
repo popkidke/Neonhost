@@ -95,13 +95,17 @@ function GoogleButton() {
   const [loading, setLoading] = useState(false);
   const handleGoogle = async () => {
     setLoading(true);
-    const params = new URLSearchParams({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      project_id: LOVABLE_PROJECT_ID,
-      redirect_uri: getGoogleRedirectUri(),
-      state: crypto.randomUUID(),
+      options: {
+        redirectTo: getGoogleRedirectUri(),
+        queryParams: { prompt: "select_account" },
+      },
     });
-    window.location.assign(`https://oauth.lovable.app/initiate?${params.toString()}`);
+    if (error) {
+      setLoading(false);
+      toast.error(error.message);
+    }
   };
   return (
     <Button
