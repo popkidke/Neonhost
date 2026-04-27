@@ -10,9 +10,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import { Rocket, Loader2 } from "lucide-react";
 
-const LOVABLE_PROJECT_ID = "221fe2e8-2385-4891-83b1-a38de93b38cd";
-
-
 function getDashboardUrl() {
   return `${window.location.origin}/dashboard`;
 }
@@ -95,13 +92,17 @@ function GoogleButton() {
   const [loading, setLoading] = useState(false);
   const handleGoogle = async () => {
     setLoading(true);
-    const params = new URLSearchParams({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      project_id: LOVABLE_PROJECT_ID,
-      redirect_uri: getGoogleRedirectUri(),
-      state: crypto.randomUUID(),
+      options: {
+        redirectTo: getGoogleRedirectUri(),
+        queryParams: { prompt: "select_account" },
+      },
     });
-    window.location.assign(`https://oauth.lovable.app/initiate?${params.toString()}`);
+    if (error) {
+      setLoading(false);
+      toast.error(error.message);
+    }
   };
   return (
     <Button
