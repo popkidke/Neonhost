@@ -18,11 +18,8 @@ function getDashboardUrl() {
 }
 
 function getGoogleRedirectUri() {
-  const dashboardUrl = getDashboardUrl();
-  if (window.location.hostname.endsWith(".lovable.app")) {
-    return dashboardUrl;
-  }
-  return `${AUTH_BRIDGE_ORIGIN}/auth?return_to=${encodeURIComponent(dashboardUrl)}`;
+  // Always return to the current origin (works on Render, custom domains, and Lovable)
+  return getDashboardUrl();
 }
 
 export const Route = createFileRoute("/auth")({
