@@ -11,18 +11,15 @@ import { toast } from "sonner";
 import { Rocket, Loader2 } from "lucide-react";
 
 const LOVABLE_PROJECT_ID = "221fe2e8-2385-4891-83b1-a38de93b38cd";
-const AUTH_BRIDGE_ORIGIN = "https://neon-ship-host.lovable.app";
+
 
 function getDashboardUrl() {
   return `${window.location.origin}/dashboard`;
 }
 
 function getGoogleRedirectUri() {
-  const dashboardUrl = getDashboardUrl();
-  if (window.location.hostname.endsWith(".lovable.app")) {
-    return dashboardUrl;
-  }
-  return `${AUTH_BRIDGE_ORIGIN}/auth?return_to=${encodeURIComponent(dashboardUrl)}`;
+  // Always return to the current origin (works on Render, custom domains, and Lovable)
+  return getDashboardUrl();
 }
 
 export const Route = createFileRoute("/auth")({
