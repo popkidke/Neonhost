@@ -10,9 +10,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { toast } from "sonner";
 import { Rocket, Loader2 } from "lucide-react";
 
-const LOVABLE_PROJECT_ID = "221fe2e8-2385-4891-83b1-a38de93b38cd";
-
-
 function getDashboardUrl() {
   return `${window.location.origin}/dashboard`;
 }
