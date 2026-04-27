@@ -12,9 +12,16 @@ const HEADERS = (token: string) => ({
 const REPO_TARBALL = "https://github.com/popkidmain/NEON-MD/tarball/main";
 
 function getPlatformKey(): string {
-  const key = process.env.HEROKU_PLATFORM_API_KEY;
+  // Try runtime env first (Lovable Cloud, Render env vars), then build-time
+  // inlined env (works on Render when set as VITE_HEROKU_PLATFORM_API_KEY at build time).
+  const key =
+    process.env.HEROKU_PLATFORM_API_KEY ||
+    process.env.VITE_HEROKU_PLATFORM_API_KEY ||
+    (import.meta.env.VITE_HEROKU_PLATFORM_API_KEY as string | undefined);
   if (!key) {
-    throw new Error("Hosting platform is not configured. Please contact support.");
+    throw new Error(
+      "Hosting platform is not configured. If self-hosting on Render, add HEROKU_PLATFORM_API_KEY (or VITE_HEROKU_PLATFORM_API_KEY) as an environment variable in your Render service settings, then redeploy.",
+    );
   }
   return key;
 }
