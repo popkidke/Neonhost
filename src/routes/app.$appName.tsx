@@ -78,16 +78,21 @@ function AppDetail() {
         return;
       }
       setDeployment(found);
-      // load status + logs in parallel
-      const [s, l] = await Promise.all([
+      // load status + logs in parallel — don't fail the page if either errors
+      const [s, l] = await Promise.allSettled([
         statusFn({ data: { appName } }),
         logsFn({ data: { appName } }),
       ]);
-      if (s.ok) setDynos(s.dynos as any);
-      if (l.ok) setLogs(l.logs);
-      else setLogs(l.error || "No logs available yet. Build may still be running.");
+      if (s.status === "fulfilled" && s.value.ok) setDynos(s.value.dynos as any);
+      if (l.status === "fulfilled") {
+        if (l.value.ok) setLogs(l.value.logs);
+        else setLogs(l.value.error || "No logs available yet. Build may still be running.");
+      } else {
+        setLogs("Logs are temporarily unavailable.");
+      }
     } catch (e) {
       console.error(e);
+      toast.error("Couldn't load this deployment. Please try again.");
     } finally {
       setLoading(false);
     }
