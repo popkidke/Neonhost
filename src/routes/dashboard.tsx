@@ -35,17 +35,25 @@ function Dashboard() {
   const [deployments, setDeployments] = useState<Deployment[]>([]);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const list = useServerFn(listDeployments);
   const profile = useServerFn(getProfile);
 
   const refresh = useCallback(async () => {
+    setLoadError(null);
+    setLoading(true);
     try {
       const [{ deployments: d }, p] = await Promise.all([list({}), profile({})]);
       setDeployments(d as Deployment[]);
       setHasKey(p.hasHerokuKey);
     } catch (e) {
       console.error(e);
+      setLoadError(
+        e instanceof Error ? e.message : "Could not load your deployments. Please try again.",
+      );
+      setDeployments([]);
+      setHasKey(true);
     } finally {
       setLoading(false);
     }
@@ -105,6 +113,19 @@ function Dashboard() {
                 <KeyRound className="h-4 w-4" />
                 Add key
               </Link>
+            </Button>
+          </div>
+        )}
+
+        {loadError && (
+          <div className="mt-6 flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4">
+            <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium">Couldn't load your deployments</p>
+              <p className="text-sm text-muted-foreground">{loadError}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={refresh}>
+              Retry
             </Button>
           </div>
         )}
