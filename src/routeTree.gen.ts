@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as DeployRouteImport } from './routes/deploy'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as BuyCoinsRouteImport } from './routes/buy-coins'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppAppNameRouteImport } from './routes/app.$appName'
 
@@ -31,9 +33,19 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BuyCoinsRoute = BuyCoinsRouteImport.update({
+  id: '/buy-coins',
+  path: '/buy-coins',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -49,7 +61,9 @@ const AppAppNameRoute = AppAppNameRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/buy-coins': typeof BuyCoinsRoute
   '/dashboard': typeof DashboardRoute
   '/deploy': typeof DeployRoute
   '/settings': typeof SettingsRoute
@@ -57,7 +71,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/buy-coins': typeof BuyCoinsRoute
   '/dashboard': typeof DashboardRoute
   '/deploy': typeof DeployRoute
   '/settings': typeof SettingsRoute
@@ -66,7 +82,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/buy-coins': typeof BuyCoinsRoute
   '/dashboard': typeof DashboardRoute
   '/deploy': typeof DeployRoute
   '/settings': typeof SettingsRoute
@@ -76,17 +94,29 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/auth'
+    | '/buy-coins'
     | '/dashboard'
     | '/deploy'
     | '/settings'
     | '/app/$appName'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/dashboard' | '/deploy' | '/settings' | '/app/$appName'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/buy-coins'
+    | '/dashboard'
+    | '/deploy'
+    | '/settings'
+    | '/app/$appName'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/auth'
+    | '/buy-coins'
     | '/dashboard'
     | '/deploy'
     | '/settings'
@@ -95,7 +125,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  BuyCoinsRoute: typeof BuyCoinsRoute
   DashboardRoute: typeof DashboardRoute
   DeployRoute: typeof DeployRoute
   SettingsRoute: typeof SettingsRoute
@@ -125,11 +157,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/buy-coins': {
+      id: '/buy-coins'
+      path: '/buy-coins'
+      fullPath: '/buy-coins'
+      preLoaderRoute: typeof BuyCoinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -151,7 +197,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  BuyCoinsRoute: BuyCoinsRoute,
   DashboardRoute: DashboardRoute,
   DeployRoute: DeployRoute,
   SettingsRoute: SettingsRoute,
