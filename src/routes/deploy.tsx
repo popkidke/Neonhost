@@ -251,7 +251,7 @@ function DeployPage() {
             variant="hero"
             size="lg"
             className="w-full"
-            disabled={deploying || hasKey === null || !validation.ok}
+            disabled={deploying || hasKey === null || !validation.ok || (balance !== null && balance < 10)}
           >
             {deploying ? (
               <>
