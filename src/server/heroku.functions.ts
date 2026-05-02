@@ -171,6 +171,23 @@ export const createDeployment = createServerFn({ method: "POST" })
       .single();
 
     if (error) return { ok: false as const, error: error.message };
+
+    // 5. Charge the coins now that the deployment row exists
+    if (buildRes.ok) {
+      const newBal = currentBalance - DEPLOY_COST;
+      const newSpent = (bal?.total_spent ?? 0) + DEPLOY_COST;
+      await supabase.from("coin_balances").upsert({
+        user_id: userId, balance: newBal, total_spent: newSpent,
+      });
+      await supabase.from("coin_transactions").insert({
+        user_id: userId,
+        amount: -DEPLOY_COST,
+        kind: "deploy_charge",
+        reference: row.id,
+        note: `Deployed ${data.appName}`,
+      });
+    }
+
     return { ok: true as const, deployment: row };
   });
 
