@@ -109,6 +109,19 @@ export const createDeployment = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const apiKey = await getKey(supabase, userId);
 
+    // ---- Charge 10 PKS per deployment (1 deploy slot = 10 PKS) ----
+    const DEPLOY_COST = 10;
+    const { data: bal } = await supabase
+      .from("coin_balances").select("balance,total_spent").eq("user_id", userId).maybeSingle();
+    const currentBalance = bal?.balance ?? 0;
+    if (currentBalance < DEPLOY_COST) {
+      return {
+        ok: false as const,
+        error: `You need ${DEPLOY_COST} PKS to deploy a bot. Your balance is ${currentBalance} PKS. Buy more coins to continue.`,
+        needCoins: true,
+      };
+    }
+
     // 1. Create app
     const createRes = await fetch(`${HEROKU_API}/apps`, {
       method: "POST",
