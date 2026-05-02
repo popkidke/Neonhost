@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createDeployment, getProfile } from "@/server/heroku.functions";
+import { getCoinSummary } from "@/server/coins.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Rocket, Loader2, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowLeft, Rocket, Loader2, ExternalLink, Sparkles, Coins } from "lucide-react";
 import { EnvVarsEditor, type EnvVar } from "@/components/EnvVarsEditor";
 import { NEON_MD_PRESETS, RESERVED_KEYS } from "@/lib/envPresets";
 
