@@ -37,17 +37,22 @@ function DeployPage() {
   const [sessionId, setSessionId] = useState("");
   const [envVars, setEnvVars] = useState<EnvVar[]>(buildInitialVars);
   const [deploying, setDeploying] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
 
   const profile = useServerFn(getProfile);
   const deployFn = useServerFn(createDeployment);
+  const summary = useServerFn(getCoinSummary);
 
   useEffect(() => {
     if (!authLoading && !user) {
       navigate({ to: "/auth" });
       return;
     }
-    if (user) profile({}).then((p) => setHasKey(p.hasHerokuKey));
-  }, [user, authLoading, navigate, profile]);
+    if (user) {
+      profile({}).then((p) => setHasKey(p.hasHerokuKey));
+      summary({}).then((s) => setBalance(s.balance));
+    }
+  }, [user, authLoading, navigate, profile, summary]);
 
   const validation = useMemo(() => {
     const errors: string[] = [];
@@ -86,13 +91,16 @@ function DeployPage() {
         },
       });
       if (r.ok) {
-        toast.success("🚀 Build started! Watch the logs to track progress.");
+        toast.success("🚀 Build started! 10 PKS charged. Watch the logs to track progress.");
         navigate({
           to: "/app/$appName",
           params: { appName: appName.trim().toLowerCase() },
         });
       } else {
         toast.error(r.error);
+        if ("needCoins" in r && r.needCoins) {
+          setTimeout(() => navigate({ to: "/buy-coins" }), 800);
+        }
       }
     } catch (e) {
       toast.error((e as Error).message);
