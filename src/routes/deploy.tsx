@@ -137,11 +137,33 @@ function DeployPage() {
           </Link>
         </Button>
 
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="font-display text-3xl font-bold">Deploy a NEON-MD bot</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Configure your bot and we'll ship it to your Heroku account.
+            Each deployment costs <span className="font-semibold text-foreground">10 PKS</span> (1 deploy slot).
           </p>
+        </div>
+
+        {/* Coin balance / insufficient warning */}
+        <div className={`mb-6 rounded-2xl border p-4 flex items-center gap-3 ${
+          balance !== null && balance < 10
+            ? "border-destructive/50 bg-destructive/10"
+            : "border-primary/40 bg-gradient-card shadow-card"
+        }`}>
+          <Coins className="h-6 w-6 text-primary shrink-0" />
+          <div className="flex-1">
+            <div className="font-semibold">
+              {balance === null ? "Loading balance…" : `${balance} PKS available`}
+            </div>
+            {balance !== null && balance < 10 && (
+              <div className="text-xs text-muted-foreground mt-0.5">
+                You need 10 PKS to deploy. Top up with M-Pesa to continue.
+              </div>
+            )}
+          </div>
+          <Button size="sm" variant={balance !== null && balance < 10 ? "hero" : "outline"} asChild>
+            <Link to="/buy-coins">Buy PKS</Link>
+          </Button>
         </div>
 
         {/* Session ID helper */}
