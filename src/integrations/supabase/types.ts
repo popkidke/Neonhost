@@ -14,6 +14,93 @@ export type Database = {
   }
   public: {
     Tables: {
+      coin_balances: {
+        Row: {
+          balance: number
+          total_purchased: number
+          total_spent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          total_purchased?: number
+          total_spent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          total_purchased?: number
+          total_spent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coin_packs: {
+        Row: {
+          active: boolean
+          bonus_pks: number
+          created_at: string
+          id: string
+          name: string
+          pks: number
+          price_kes: number
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          bonus_pks?: number
+          created_at?: string
+          id?: string
+          name: string
+          pks: number
+          price_kes: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          bonus_pks?: number
+          created_at?: string
+          id?: string
+          name?: string
+          pks?: number
+          price_kes?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      coin_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          reference: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          reference?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          reference?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       deployments: {
         Row: {
           app_name: string
@@ -53,6 +140,62 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          amount_kes: number
+          checkout_request_id: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          merchant_request_id: string | null
+          pack_id: string | null
+          phone_number: string
+          pks_amount: number
+          provider_response: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_kes: number
+          checkout_request_id?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          merchant_request_id?: string | null
+          pack_id?: string | null
+          phone_number: string
+          pks_amount: number
+          provider_response?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_kes?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          merchant_request_id?: string | null
+          pack_id?: string | null
+          phone_number?: string
+          pks_amount?: number
+          provider_response?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "coin_packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -80,15 +223,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -215,6 +385,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
