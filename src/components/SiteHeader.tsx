@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { ThemeSwitcher } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/button";
-import { Rocket, LogOut, LayoutDashboard } from "lucide-react";
+import { Rocket, LogOut, LayoutDashboard, Coins, Shield } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { getCoinSummary } from "@/server/coins.functions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +16,15 @@ import {
 
 export function SiteHeader() {
   const { user, signOut } = useAuth();
+  const [balance, setBalance] = useState<number | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const summary = useServerFn(getCoinSummary);
+
+  useEffect(() => {
+    if (!user) { setBalance(null); setIsAdmin(false); return; }
+    summary({}).then((s) => { setBalance(s.balance); setIsAdmin(s.isAdmin); }).catch(() => {});
+  }, [user, summary]);
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/50 bg-background/70 backdrop-blur-xl">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
@@ -21,7 +33,7 @@ export function SiteHeader() {
             <Rocket className="h-5 w-5 text-primary-foreground" />
           </div>
           <div className="flex flex-col leading-none">
-            <span className="font-display text-lg font-bold tracking-tight">NeonHost</span>
+            <span className="font-display text-lg font-bold tracking-tight">POPKID Host</span>
             <span className="text-[10px] text-muted-foreground tracking-widest uppercase">
               Bot Hosting Panel
             </span>
@@ -30,6 +42,15 @@ export function SiteHeader() {
 
         <nav className="flex items-center gap-2">
           <ThemeSwitcher />
+          {user && balance !== null && (
+            <Button variant="outline" size="sm" asChild className="gap-1.5">
+              <Link to="/buy-coins">
+                <Coins className="h-4 w-4 text-primary" />
+                <span className="font-bold">{balance}</span>
+                <span className="hidden sm:inline text-muted-foreground">PKS</span>
+              </Link>
+            </Button>
+          )}
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -48,9 +69,21 @@ export function SiteHeader() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link to="/settings" className="cursor-pointer">
-                    Settings
+                  <Link to="/buy-coins" className="cursor-pointer">
+                    <Coins className="mr-2 h-4 w-4" />
+                    Buy PKS coins
                   </Link>
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin" className="cursor-pointer">
+                      <Shield className="mr-2 h-4 w-4" />
+                      Admin panel
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link to="/settings" className="cursor-pointer">Settings</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">

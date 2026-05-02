@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createDeployment, getProfile } from "@/server/heroku.functions";
+import { getCoinSummary } from "@/server/coins.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Rocket, Loader2, ExternalLink, Sparkles } from "lucide-react";
+import { ArrowLeft, Rocket, Loader2, ExternalLink, Sparkles, Coins } from "lucide-react";
 import { EnvVarsEditor, type EnvVar } from "@/components/EnvVarsEditor";
 import { NEON_MD_PRESETS, RESERVED_KEYS } from "@/lib/envPresets";
 
@@ -36,17 +37,22 @@ function DeployPage() {
   const [sessionId, setSessionId] = useState("");
   const [envVars, setEnvVars] = useState<EnvVar[]>(buildInitialVars);
   const [deploying, setDeploying] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
 
   const profile = useServerFn(getProfile);
   const deployFn = useServerFn(createDeployment);
+  const summary = useServerFn(getCoinSummary);
 
   useEffect(() => {
     if (!authLoading && !user) {
       navigate({ to: "/auth" });
       return;
     }
-    if (user) profile({}).then((p) => setHasKey(p.hasHerokuKey));
-  }, [user, authLoading, navigate, profile]);
+    if (user) {
+      profile({}).then((p) => setHasKey(p.hasHerokuKey));
+      summary({}).then((s) => setBalance(s.balance));
+    }
+  }, [user, authLoading, navigate, profile, summary]);
 
   const validation = useMemo(() => {
     const errors: string[] = [];
@@ -85,13 +91,16 @@ function DeployPage() {
         },
       });
       if (r.ok) {
-        toast.success("🚀 Build started! Watch the logs to track progress.");
+        toast.success("🚀 Build started! 10 PKS charged. Watch the logs to track progress.");
         navigate({
           to: "/app/$appName",
           params: { appName: appName.trim().toLowerCase() },
         });
       } else {
         toast.error(r.error);
+        if ("needCoins" in r && r.needCoins) {
+          setTimeout(() => navigate({ to: "/buy-coins" }), 800);
+        }
       }
     } catch (e) {
       toast.error((e as Error).message);
@@ -128,11 +137,33 @@ function DeployPage() {
           </Link>
         </Button>
 
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="font-display text-3xl font-bold">Deploy a NEON-MD bot</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Configure your bot and we'll ship it to your Heroku account.
+            Each deployment costs <span className="font-semibold text-foreground">10 PKS</span> (1 deploy slot).
           </p>
+        </div>
+
+        {/* Coin balance / insufficient warning */}
+        <div className={`mb-6 rounded-2xl border p-4 flex items-center gap-3 ${
+          balance !== null && balance < 10
+            ? "border-destructive/50 bg-destructive/10"
+            : "border-primary/40 bg-gradient-card shadow-card"
+        }`}>
+          <Coins className="h-6 w-6 text-primary shrink-0" />
+          <div className="flex-1">
+            <div className="font-semibold">
+              {balance === null ? "Loading balance…" : `${balance} PKS available`}
+            </div>
+            {balance !== null && balance < 10 && (
+              <div className="text-xs text-muted-foreground mt-0.5">
+                You need 10 PKS to deploy. Top up with M-Pesa to continue.
+              </div>
+            )}
+          </div>
+          <Button size="sm" variant={balance !== null && balance < 10 ? "hero" : "outline"} asChild>
+            <Link to="/buy-coins">Buy PKS</Link>
+          </Button>
         </div>
 
         {/* Session ID helper */}
@@ -220,7 +251,7 @@ function DeployPage() {
             variant="hero"
             size="lg"
             className="w-full"
-            disabled={deploying || hasKey === null || !validation.ok}
+            disabled={deploying || hasKey === null || !validation.ok || (balance !== null && balance < 10)}
           >
             {deploying ? (
               <>
