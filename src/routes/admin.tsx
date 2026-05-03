@@ -5,7 +5,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useServerFn } from "@tanstack/react-start";
 import {
   adminListUsers, adminGrantCoins, adminListAllDeployments,
-  adminDeleteDeployment, adminListPayments,
+  adminDeleteDeployment, adminListPayments, adminGrantCoinsByEmail,
 } from "@/server/admin.functions";
 import { getCoinSummary } from "@/server/coins.functions";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Loader2, Shield, Trash2, Coins, Mail, ArrowLeft } from "lucide-react";
+import { Loader2, Shield, Trash2, Coins, Mail, ArrowLeft, Sparkles, Crown } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
@@ -49,6 +49,7 @@ function AdminPage() {
   const summary = useServerFn(getCoinSummary);
   const usersFn = useServerFn(adminListUsers);
   const grantFn = useServerFn(adminGrantCoins);
+  const grantByEmailFn = useServerFn(adminGrantCoinsByEmail);
   const depsFn = useServerFn(adminListAllDeployments);
   const delDepFn = useServerFn(adminDeleteDeployment);
   const paysFn = useServerFn(adminListPayments);
@@ -129,6 +130,23 @@ function AdminPage() {
         <p className="mt-1 text-sm text-muted-foreground">
           {users.length} users · {deps.length} bots · {pays.length} payments
         </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Badge className="bg-gradient-primary border-0 gap-1"><Crown className="h-3 w-3" /> Free unlimited deploys</Badge>
+          <Badge variant="outline" className="border-primary/40 text-primary gap-1"><Sparkles className="h-3 w-3" /> Grant any coins to any user</Badge>
+          <Badge variant="outline" className="gap-1"><Mail className="h-3 w-3" /> See every user email</Badge>
+          <Badge variant="outline" className="gap-1"><Trash2 className="h-3 w-3" /> Delete any bot</Badge>
+        </div>
+
+        <GrantByEmailCard onGrant={async (email, amount, note) => {
+          try {
+            const r = await grantByEmailFn({ data: { email, amount, note } });
+            if (!r.ok) { toast.error(r.error); return false; }
+            toast.success(`${email} now has ${r.balance} PKS`);
+            refresh();
+            return true;
+          } catch (e) { toast.error((e as Error).message); return false; }
+        }} />
 
         <Tabs defaultValue="users" className="mt-6">
           <TabsList>
@@ -230,6 +248,56 @@ function UserRow({ u, onGrant }: { u: AdminUser; onGrant: (uid: string, amt: num
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function GrantByEmailCard({
+  onGrant,
+}: {
+  onGrant: (email: string, amount: number, note: string) => Promise<boolean>;
+}) {
+  const [email, setEmail] = useState("");
+  const [amount, setAmount] = useState("10");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const amt = parseInt(amount, 10);
+    if (!email.trim() || !amt) return;
+    setBusy(true);
+    const ok = await onGrant(email.trim(), amt, note);
+    setBusy(false);
+    if (ok) { setEmail(""); setNote(""); setAmount("10"); }
+  };
+
+  return (
+    <div className="mt-5 rounded-2xl border border-primary/40 bg-gradient-card p-5 shadow-card">
+      <div className="flex items-center gap-2 mb-3">
+        <Crown className="h-5 w-5 text-primary" />
+        <h2 className="font-display text-lg font-bold">Grant coins by email</h2>
+      </div>
+      <p className="text-xs text-muted-foreground mb-3">
+        Type any active user's email (or your own) and the amount of PKS to credit. Use a negative number to deduct.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-[2fr_auto_2fr_auto]">
+        <Input
+          type="email" placeholder="user@example.com"
+          value={email} onChange={(e) => setEmail(e.target.value)}
+        />
+        <Input
+          type="number" placeholder="PKS amount"
+          className="sm:w-32" value={amount} onChange={(e) => setAmount(e.target.value)}
+        />
+        <Input
+          placeholder="Note (optional)"
+          value={note} onChange={(e) => setNote(e.target.value)}
+        />
+        <Button variant="hero" onClick={submit} disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
+          Credit
+        </Button>
+      </div>
     </div>
   );
 }
