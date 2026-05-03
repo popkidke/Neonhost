@@ -49,6 +49,7 @@ function AdminPage() {
   const summary = useServerFn(getCoinSummary);
   const usersFn = useServerFn(adminListUsers);
   const grantFn = useServerFn(adminGrantCoins);
+  const grantByEmailFn = useServerFn(adminGrantCoinsByEmail);
   const depsFn = useServerFn(adminListAllDeployments);
   const delDepFn = useServerFn(adminDeleteDeployment);
   const paysFn = useServerFn(adminListPayments);
