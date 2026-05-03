@@ -109,12 +109,17 @@ export const createDeployment = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const apiKey = await getKey(supabase, userId);
 
+    // ---- Admin gets unlimited free deploys ----
+    const { data: adminRole } = await supabase
+      .from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    const isAdmin = !!adminRole;
+
     // ---- Charge 10 PKS per deployment (1 deploy slot = 10 PKS) ----
     const DEPLOY_COST = 10;
     const { data: bal } = await supabase
       .from("coin_balances").select("balance,total_spent").eq("user_id", userId).maybeSingle();
     const currentBalance = bal?.balance ?? 0;
-    if (currentBalance < DEPLOY_COST) {
+    if (!isAdmin && currentBalance < DEPLOY_COST) {
       return {
         ok: false as const,
         error: `You need ${DEPLOY_COST} PKS to deploy a bot. Your balance is ${currentBalance} PKS. Buy more coins to continue.`,
@@ -172,8 +177,8 @@ export const createDeployment = createServerFn({ method: "POST" })
 
     if (error) return { ok: false as const, error: error.message };
 
-    // 5. Charge the coins now that the deployment row exists
-    if (buildRes.ok) {
+    // 5. Charge the coins now that the deployment row exists (admins deploy free)
+    if (buildRes.ok && !isAdmin) {
       const newBal = currentBalance - DEPLOY_COST;
       const newSpent = (bal?.total_spent ?? 0) + DEPLOY_COST;
       await supabase.from("coin_balances").upsert({
