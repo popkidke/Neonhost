@@ -131,6 +131,23 @@ function AdminPage() {
           {users.length} users · {deps.length} bots · {pays.length} payments
         </p>
 
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Badge className="bg-gradient-primary border-0 gap-1"><Crown className="h-3 w-3" /> Free unlimited deploys</Badge>
+          <Badge variant="outline" className="border-primary/40 text-primary gap-1"><Sparkles className="h-3 w-3" /> Grant any coins to any user</Badge>
+          <Badge variant="outline" className="gap-1"><Mail className="h-3 w-3" /> See every user email</Badge>
+          <Badge variant="outline" className="gap-1"><Trash2 className="h-3 w-3" /> Delete any bot</Badge>
+        </div>
+
+        <GrantByEmailCard onGrant={async (email, amount, note) => {
+          try {
+            const r = await grantByEmailFn({ data: { email, amount, note } });
+            if (!r.ok) { toast.error(r.error); return false; }
+            toast.success(`${email} now has ${r.balance} PKS`);
+            refresh();
+            return true;
+          } catch (e) { toast.error((e as Error).message); return false; }
+        }} />
+
         <Tabs defaultValue="users" className="mt-6">
           <TabsList>
             <TabsTrigger value="users">Users</TabsTrigger>
