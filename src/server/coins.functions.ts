@@ -1,7 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
+
+// Public anon client — used as a safe fallback for reading public data
+// (e.g. coin_packs) when the service role key isn't configured (e.g. on Render).
+function getPublicSupabase() {
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    "https://rugptbuswqqlvupzaogv.supabase.co";
+  const anon =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1Z3B0YnVzd3FxbHZ1cHphb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNDgxMjcsImV4cCI6MjA5MjcyNDEyN30.RjkiO8ZYugf33YTh0dxq_GJEMWdGYBAAjphmrZv67pE";
+  return createClient<Database>(url, anon, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const MPESA_URL = "https://mpesa.giftedtech.co.ke/api/payments/process";
 
@@ -48,11 +66,19 @@ export const getCoinSummary = createServerFn({ method: "POST" })
 
 export const listCoinPacks = createServerFn({ method: "POST" })
   .handler(async () => {
-    const { data, error } = await supabaseAdmin
-      .from("coin_packs")
-      .select("*")
-      .eq("active", true)
-      .order("sort_order", { ascending: true });
+    // Try service-role admin client first; on Render the service key may not
+    // be configured, so fall back to the public anon client (coin_packs is
+    // safe to read publicly via RLS).
+    const run = async (client: ReturnType<typeof getPublicSupabase>) =>
+      client.from("coin_packs").select("*").eq("active", true).order("sort_order", { ascending: true });
+
+    try {
+      const { data, error } = await run(supabaseAdmin as never);
+      if (!error) return { packs: data ?? [] };
+    } catch {
+      // fall through to anon
+    }
+    const { data, error } = await run(getPublicSupabase());
     if (error) throw new Error(error.message);
     return { packs: data ?? [] };
   });
