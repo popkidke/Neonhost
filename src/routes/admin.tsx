@@ -251,3 +251,53 @@ function UserRow({ u, onGrant }: { u: AdminUser; onGrant: (uid: string, amt: num
     </div>
   );
 }
+
+function GrantByEmailCard({
+  onGrant,
+}: {
+  onGrant: (email: string, amount: number, note: string) => Promise<boolean>;
+}) {
+  const [email, setEmail] = useState("");
+  const [amount, setAmount] = useState("10");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const amt = parseInt(amount, 10);
+    if (!email.trim() || !amt) return;
+    setBusy(true);
+    const ok = await onGrant(email.trim(), amt, note);
+    setBusy(false);
+    if (ok) { setEmail(""); setNote(""); setAmount("10"); }
+  };
+
+  return (
+    <div className="mt-5 rounded-2xl border border-primary/40 bg-gradient-card p-5 shadow-card">
+      <div className="flex items-center gap-2 mb-3">
+        <Crown className="h-5 w-5 text-primary" />
+        <h2 className="font-display text-lg font-bold">Grant coins by email</h2>
+      </div>
+      <p className="text-xs text-muted-foreground mb-3">
+        Type any active user's email (or your own) and the amount of PKS to credit. Use a negative number to deduct.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-[2fr_auto_2fr_auto]">
+        <Input
+          type="email" placeholder="user@example.com"
+          value={email} onChange={(e) => setEmail(e.target.value)}
+        />
+        <Input
+          type="number" placeholder="PKS amount"
+          className="sm:w-32" value={amount} onChange={(e) => setAmount(e.target.value)}
+        />
+        <Input
+          placeholder="Note (optional)"
+          value={note} onChange={(e) => setNote(e.target.value)}
+        />
+        <Button variant="hero" onClick={submit} disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Coins className="h-4 w-4" />}
+          Credit
+        </Button>
+      </div>
+    </div>
+  );
+}
