@@ -5,7 +5,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useServerFn } from "@tanstack/react-start";
 import {
   adminListUsers, adminGrantCoins, adminListAllDeployments,
-  adminDeleteDeployment, adminListPayments,
+  adminDeleteDeployment, adminListPayments, adminGrantCoinsByEmail,
 } from "@/server/admin.functions";
 import { getCoinSummary } from "@/server/coins.functions";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Loader2, Shield, Trash2, Coins, Mail, ArrowLeft } from "lucide-react";
+import { Loader2, Shield, Trash2, Coins, Mail, ArrowLeft, Sparkles, Crown } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
