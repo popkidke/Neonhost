@@ -66,11 +66,19 @@ export const getCoinSummary = createServerFn({ method: "POST" })
 
 export const listCoinPacks = createServerFn({ method: "POST" })
   .handler(async () => {
-    const { data, error } = await supabaseAdmin
-      .from("coin_packs")
-      .select("*")
-      .eq("active", true)
-      .order("sort_order", { ascending: true });
+    // Try service-role admin client first; on Render the service key may not
+    // be configured, so fall back to the public anon client (coin_packs is
+    // safe to read publicly via RLS).
+    const run = async (client: ReturnType<typeof getPublicSupabase>) =>
+      client.from("coin_packs").select("*").eq("active", true).order("sort_order", { ascending: true });
+
+    try {
+      const { data, error } = await run(supabaseAdmin as never);
+      if (!error) return { packs: data ?? [] };
+    } catch {
+      // fall through to anon
+    }
+    const { data, error } = await run(getPublicSupabase());
     if (error) throw new Error(error.message);
     return { packs: data ?? [] };
   });
