@@ -86,6 +86,35 @@ export const adminGrantCoins = createServerFn({ method: "POST" })
     return { ok: true, balance: newBal };
   });
 
+// ---------- GRANT COINS BY EMAIL (admin shortcut) ----------
+export const adminGrantCoinsByEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    email: z.string().email(),
+    amount: z.number().int().refine((n) => n !== 0, "Amount cannot be zero"),
+    note: z.string().max(200).optional(),
+  }).parse)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const email = data.email.trim().toLowerCase();
+    const { data: profile } = await supabaseAdmin
+      .from("profiles").select("id,email").ilike("email", email).maybeSingle();
+    if (!profile) {
+      return { ok: false as const, error: `No active user with email ${email}` };
+    }
+    const { data: bal } = await supabaseAdmin
+      .from("coin_balances").select("balance").eq("user_id", profile.id).maybeSingle();
+    const newBal = Math.max(0, (bal?.balance ?? 0) + data.amount);
+    await supabaseAdmin.from("coin_balances").upsert({ user_id: profile.id, balance: newBal });
+    await supabaseAdmin.from("coin_transactions").insert({
+      user_id: profile.id,
+      amount: data.amount,
+      kind: data.amount > 0 ? "admin_grant" : "refund",
+      note: data.note ?? (data.amount > 0 ? `Admin granted ${data.amount} PKS` : `Admin deducted ${-data.amount} PKS`),
+    });
+    return { ok: true as const, email: profile.email, balance: newBal };
+  });
+
 // ---------- LIST ALL DEPLOYMENTS ----------
 export const adminListAllDeployments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
